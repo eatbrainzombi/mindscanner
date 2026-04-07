@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MindScanner — MBTI Тест</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { font-family: 'Inter', system-ui, sans-serif; }
+        .option-btn {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .option-btn:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1);
+        }
+    </style>
+</head>
+<body class="bg-zinc-50 min-h-screen">
+
+<div id="app" class="max-w-2xl mx-auto px-6 py-8">
+
+    <!-- Стартовая страница -->
+    <div id="start-screen" class="text-center py-20">
+        <span class="inline-block px-5 py-2 bg-indigo-100 text-indigo-700 text-sm font-semibold rounded-3xl mb-6">MBTI ТЕСТ</span>
+        <h1 class="text-6xl font-bold tracking-tighter text-zinc-900 mb-6">MindScanner</h1>
+        <p class="text-xl text-zinc-600 mb-12 max-w-md mx-auto">Профессиональный тест на определение типа личности (24 вопроса)</p>
+        <button onclick="startTest()" 
+                class="bg-indigo-600 hover:bg-indigo-700 text-white text-xl font-semibold px-14 py-6 rounded-3xl transition-all shadow-lg shadow-indigo-200">
+            Начать тест
+        </button>
+        <p class="mt-8 text-sm text-zinc-400">24 вопроса • анонимно • мгновенный результат</p>
+    </div>
+
+    <!-- Экран вопросов -->
+    <div id="quiz-screen" class="hidden">
+        <div class="mb-10">
+            <div class="flex justify-between text-sm font-medium text-zinc-500 mb-3">
+                <span id="progress-text">Вопрос 1 из 24</span>
+                <span id="percent-text">0%</span>
+            </div>
+            <div class="h-2.5 bg-zinc-200 rounded-full overflow-hidden">
+                <div id="progress-bar" class="h-2.5 bg-indigo-600 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <h2 id="question-text" class="text-2xl leading-tight font-medium text-zinc-900 mb-10 min-h-[110px]"></h2>
+
+        <div id="options" class="space-y-4"></div>
+    </div>
+
+    <!-- Экран результата -->
+    <div id="result-screen" class="hidden">
+        <div class="text-center mb-12">
+            <h1 id="main-mbti" class="text-6xl font-bold tracking-tighter text-zinc-900"></h1>
+            <p id="main-name" class="text-2xl text-zinc-500 mt-2"></p>
+            <div id="main-percentage" class="mt-6 inline-flex items-center gap-2 bg-indigo-100 text-indigo-700 px-6 py-3 rounded-3xl font-semibold"></div>
+        </div>
+
+        <p id="main-description" class="text-lg text-zinc-600 leading-relaxed mb-12 text-center"></p>
+
+        <div class="grid md:grid-cols-3 gap-6">
+            <div class="bg-white p-7 rounded-3xl">
+                <h3 class="font-semibold text-zinc-900 mb-5">Подходящие профессии</h3>
+                <ul id="professions-list" class="space-y-3 text-sm text-zinc-600"></ul>
+            </div>
+            <div class="bg-white p-7 rounded-3xl">
+                <h3 class="font-semibold text-zinc-900 mb-5">Образ жизни</h3>
+                <p id="lifestyle-text" class="text-sm leading-relaxed text-zinc-600"></p>
+            </div>
+            <div class="bg-white p-7 rounded-3xl">
+                <h3 class="font-semibold text-zinc-900 mb-5">Рекомендации по развитию</h3>
+                <ul id="development-list" class="space-y-3 text-sm text-zinc-600"></ul>
+            </div>
+        </div>
+
+        <div class="mt-16 text-center">
+            <button onclick="restartTest()" 
+                    class="bg-zinc-900 hover:bg-black text-white px-10 py-5 rounded-3xl font-semibold text-lg transition-all">
+                Пройти тест заново
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ====================== 24 ВОПРОСА ======================
+const questions = [
+    {id:1, scale:"EI", text:"После долгого дня в компании ты чувствуешь себя?", options:[{text:"Полностью заряженным",value:0},{text:"Скорее заряженным",value:1},{text:"Немного уставшим",value:2},{text:"Сильно уставшим и хочешь побыть один",value:3}]},
+    {id:2, scale:"EI", text:"На вечеринке ты обычно?", options:[{text:"Легко знакомишься с новыми людьми",value:0},{text:"Общаешься с несколькими знакомыми",value:1},{text:"Больше наблюдаешь",value:2},{text:"Предпочитаешь уйти пораньше",value:3}]},
+    {id:3, scale:"EI", text:"Ты получаешь энергию от?", options:[{text:"Общения с людьми",value:0},{text:"Небольшой компании",value:1},{text:"Глубоких разговоров",value:2},{text:"Времени в одиночестве",value:3}]},
+    {id:4, scale:"EI", text:"После работы ты хочешь?", options:[{text:"Встретиться с друзьями",value:0},{text:"Поговорить с кем-то",value:1},{text:"Побыть дома",value:2},{text:"Полностью отдохнуть в тишине",value:3}]},
+    {id:5, scale:"EI", text:"Ты считаешь себя?", options:[{text:"Очень общительным",value:0},{text:"Скорее общительным",value:1},{text:"Скорее спокойным",value:2},{text:"Интровертом",value:3}]},
+    {id:6, scale:"EI", text:"В свободное время предпочитаешь?", options:[{text:"Быть с людьми",value:0},{text:"Встречаться с друзьями",value:1},{text:"Заниматься хобби дома",value:2},{text:"Отдыхать один",value:3}]},
+
+    {id:7, scale:"SN", text:"При решении задач ты больше доверяешь?", options:[{text:"Конкретным фактам и опыту",value:0},{text:"Реальным деталям",value:1},{text:"Общим идеям",value:2},{text:"Интуиции",value:3}]},
+    {id:8, scale:"SN", text:"Читая текст, ты обращаешь внимание на?", options:[{text:"Конкретные примеры",value:0},{text:"Практические детали",value:1},{text:"Главную идею",value:2},{text:"Будущее применение",value:3}]},
+    {id:9, scale:"SN", text:"Планируя поездку, ты любишь?", options:[{text:"Подробный план",value:0},{text:"Чёткий маршрут",value:1},{text:"Примерный план",value:2},{text:"Полную свободу",value:3}]},
+    {id:10, scale:"SN", text:"Ты лучше запоминаешь?", options:[{text:"Цифры и факты",value:0},{text:"Конкретные события",value:1},{text:"Общие впечатления",value:2},{text:"Идеи и связи",value:3}]},
+    {id:11, scale:"SN", text:"Когда объясняешь, говоришь о?", options:[{text:"Реальных примерах",value:0},{text:"Конкретных деталях",value:1},{text:"Теориях",value:2},{text:"Возможностях",value:3}]},
+    {id:12, scale:"SN", text:"Ты больше веришь в?", options:[{text:"Проверенные факты",value:0},{text:"Реальный опыт",value:1},{text:"Свою интуицию",value:2},{text:"Общие идеи",value:3}]},
+
+    {id:13, scale:"TF", text:"Принимая решение, ты думаешь в первую очередь о?", options:[{text:"Логике и фактах",value:0},{text:"Объективности",value:1},{text:"Влиянии на людей",value:2},{text:"Эмоциях и гармонии",value:3}]},
+    {id:14, scale:"TF", text:"В споре ты обычно?", options:[{text:"Доказываешь правоту",value:0},{text:"Используешь аргументы",value:1},{text:"Стараешься сохранить отношения",value:2},{text:"Учитываешь чувства",value:3}]},
+    {id:15, scale:"TF", text:"Критика для тебя?", options:[{text:"Полезный инструмент",value:0},{text:"Нормально",value:1},{text:"Может обидеть",value:2},{text:"Сильно задевает",value:3}]},
+    {id:16, scale:"TF", text:"Помогая другу, ты чаще?", options:[{text:"Даёшь практический совет",value:0},{text:"Анализируешь ситуацию",value:1},{text:"Сначала поддерживаешь",value:2},{text:"Выслушиваешь и утешаешь",value:3}]},
+    {id:17, scale:"TF", text:"Важнее для тебя?", options:[{text:"Справедливость",value:0},{text:"Правда",value:1},{text:"Доброта",value:2},{text:"Гармония",value:3}]},
+    {id:18, scale:"TF", text:"Решения ты принимаешь скорее?", options:[{text:"Головой",value:0},{text:"Логикой",value:1},{text:"Сердцем",value:2},{text:"Эмоциями",value:3}]},
+
+    {id:19, scale:"JP", text:"Ты предпочитаешь жить?", options:[{text:"По плану",value:0},{text:"С расписанием",value:1},{text:"Гибко",value:2},{text:"Спонтанно",value:3}]},
+    {id:20, scale:"JP", text:"Завершая работу, ты?", options:[{text:"Строго соблюдаешь сроки",value:0},{text:"Делаешь вовремя",value:1},{text:"Можешь затянуть",value:2},{text:"Работаешь до последнего",value:3}]},
+    {id:21, scale:"JP", text:"В твоей комнате обычно?", options:[{text:"Всё на местах",value:0},{text:"Аккуратно",value:1},{text:"Небольшой беспорядок",value:2},{text:"Творческий хаос",value:3}]},
+    {id:22, scale:"JP", text:"Отпуск для тебя — это?", options:[{text:"Чёткий план",value:0},{text:"Организованная поездка",value:1},{text:"Примерный план",value:2},{text:"Полная свобода",value:3}]},
+    {id:23, scale:"JP", text:"Ты любишь, когда дела?", options:[{text:"Заранее спланированы",value:0},{text:"Под контролем",value:1},{text:"Можно менять",value:2},{text:"Полностью открыты",value:3}]},
+    {id:24, scale:"JP", text:"На встречи ты приходишь?", options:[{text:"Заранее",value:0},{text:"Вовремя",value:1},{text:"С небольшим опозданием",value:2},{text:"Когда получится",value:3}]}
+];
+
+// ====================== 16 ТИПОВ ======================
+const typesData = {
+    "INTJ": {name: "Архитектор (Стратег)", description: "Независимый стратег с блестящим аналитическим умом. Вы видите долгосрочные перспективы и создаёте сложные системы.", professions: ["Программист", "Стратегический консультант", "Инженер-исследователь", "Архитектор", "Финансовый аналитик"], lifestyle: "Структурированный день с временем для глубокого мышления. Любит тишину, чтение и стратегические игры.", development: ["Развивать эмоциональный интеллект", "Практиковать публичные выступления", "Участвовать в командных проектах"]},
+    "INTP": {name: "Логик", description: "Философ и мыслитель, который обожает сложные теории и поиск истины. Мастер анализа и инноваций.", professions: ["Учёный", "Программист", "Философ", "Исследователь ИИ", "Аналитик"], lifestyle: "Гибкий график, много времени на размышления и эксперименты.", development: ["Улучшать навыки презентации", "Завершать начатые проекты", "Развивать социальные связи"]},
+    "ENTJ": {name: "Командир", description: "Прирождённый лидер, который умеет организовывать людей и достигать амбициозных целей.", professions: ["Генеральный директор", "Предприниматель", "Юрист", "Политик", "Руководитель проектов"], lifestyle: "Активный ритм, networking, спорт и саморазвитие.", development: ["Развивать эмпатию", "Делегировать задачи", "Практиковать терпение"]},
+    "ENTP": {name: "Полемист", description: "Изобретательный спорщик и генератор идей. Быстро находит нестандартные решения.", professions: ["Предприниматель", "Маркетолог", "Журналист", "Изобретатель", "Консультант"], lifestyle: "Динамичный, много общения и новых впечатлений.", development: ["Улучшать дисциплину", "Завершать проекты", "Слушать других"]},
+    "INFJ": {name: "Советник", description: "Интуитивный идеалист с глубокой эмпатией. Стремится помогать людям и менять мир к лучшему.", professions: ["Психолог", "Писатель", "HR-директор", "Учитель", "Коуч"], lifestyle: "Баланс между общением и уединением, творчество и помощь другим.", development: ["Устанавливать границы", "Заботиться о себе", "Принимать неидеальность"]},
+    "INFP": {name: "Посредник", description: "Творческий романтик с богатым внутренним миром. Живёт ценностями и искренностью.", professions: ["Писатель", "Художник", "Психолог", "Дизайнер", "Активист"], lifestyle: "Гибкий, творческий, с временем для самоанализа и природы.", development: ["Развивать практичность", "Улучшать тайм-менеджмент", "Говорить «нет»"]},
+    "ENFJ": {name: "Наставник", description: "Харизматичный вдохновитель, который помогает людям раскрывать потенциал.", professions: ["Учитель", "Тренер", "HR", "Общественный деятель", "Менеджер"], lifestyle: "Активный социальный ритм + забота о близких.", development: ["Учиться отдыхать", "Не брать всё на себя", "Развивать стратегическое мышление"]},
+    "ENFP": {name: "Энтузиаст", description: "Энергичный оптимист, полный идей и энтузиазма. Вдохновляет окружающих.", professions: ["Креативный директор", "Журналист", "Продюсер", "Предприниматель", "Тренер"], lifestyle: "Яркий, разнообразный, полный приключений.", development: ["Развивать дисциплину", "Завершать начатое", "Фокусироваться"]},
+    "ISTJ": {name: "Инспектор", description: "Надёжный, ответственный и практичный человек. Ценит порядок и традиции.", professions: ["Бухгалтер", "Юрист", "Инженер", "Менеджер по качеству", "Военный"], lifestyle: "Чёткий режим дня, дисциплина и стабильность.", development: ["Быть более гибким", "Открываться новым идеям", "Выражать эмоции"]},
+    "ISFJ": {name: "Защитник", description: "Заботливый и верный человек, который всегда готов помочь близким.", professions: ["Медсестра", "Учитель", "Социальный работник", "Администратор", "Библиотекарь"], lifestyle: "Спокойный, домашний, с акцентом на отношения.", development: ["Учиться говорить «нет»", "Заботиться о себе", "Принимать изменения"]},
+    "ESTJ": {name: "Администратор", description: "Практичный организатор, который эффективно управляет людьми и процессами.", professions: ["Менеджер", "Предприниматель", "Офицер", "Финансист", "Логист"], lifestyle: "Активный, структурированный, с чёткими целями.", development: ["Развивать эмпатию", "Быть более гибким"]},
+    "ESFJ": {name: "Консул", description: "Душевный и гостеприимный человек, который создаёт гармонию в коллективе.", professions: ["Учитель", "Менеджер по персоналу", "Врач", "Организатор мероприятий", "Продавец"], lifestyle: "Социальный, с акцентом на семью и друзей.", development: ["Устанавливать личные границы", "Принимать критику"]},
+    "ISTP": {name: "Мастер", description: "Практик и мастер на все руки. Любит решать реальные задачи и разбираться в механизмах.", professions: ["Инженер", "Механик", "Программист", "Пилот", "Следователь"], lifestyle: "Свободный, любит технику, спорт и приключения.", development: ["Развивать долгосрочное планирование", "Улучшать коммуникацию"]},
+    "ISFP": {name: "Художник", description: "Чувствительный эстет с богатым внутренним миром. Живёт настоящим моментом.", professions: ["Художник", "Дизайнер", "Фотограф", "Музыкант", "Повар"], lifestyle: "Спокойный, творческий, близко к природе.", development: ["Развивать уверенность", "Планировать будущее"]},
+    "ESTP": {name: "Предприниматель", description: "Энергичный человек действия. Любит риск, скорость и реальные результаты.", professions: ["Предприниматель", "Продавец", "Спортсмен", "Пожарный", "Трейдер"], lifestyle: "Динамичный, полный приключений и соревнований.", development: ["Думать о последствиях", "Развивать терпение"]},
+    "ESFP": {name: "Артист", description: "Яркий, жизнерадостный и спонтанный человек. Душа любой компании.", professions: ["Актёр", "Ведущий", "Продавец", "Танцор", "Организатор праздников"], lifestyle: "Яркий, социальный, полный эмоций и впечатлений.", development: ["Развивать дисциплину", "Планировать наперёд"]}
+};
+
+let currentQuestion = 0;
+let userAnswers = {};
+
+function startTest() {
+    currentQuestion = 0;
+    userAnswers = {};
+    document.getElementById('start-screen').classList.add('hidden');
+    document.getElementById('quiz-screen').classList.remove('hidden');
+    showQuestion();
+}
+
+function showQuestion() {
+    const q = questions[currentQuestion];
+    document.getElementById('question-text').textContent = q.text;
+    document.getElementById('progress-text').textContent = `Вопрос ${currentQuestion + 1} из 24`;
+    const percent = Math.round(((currentQuestion) / 24) * 100);
+    document.getElementById('percent-text').textContent = `${percent}%`;
+    document.getElementById('progress-bar').style.width = `${percent}%`;
+
+    const container = document.getElementById('options');
+    container.innerHTML = '';
+
+    q.options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = "option-btn w-full text-left px-7 py-6 bg-white border border-zinc-200 hover:border-indigo-400 rounded-3xl text-lg";
+        btn.textContent = opt.text;
+        btn.onclick = () => selectAnswer(q.id, opt.value);
+        container.appendChild(btn);
+    });
+}
+
+function selectAnswer(qid, value) {
+    userAnswers[qid] = value;
+
+    if (currentQuestion < 23) {
+        currentQuestion++;
+        showQuestion();
+    } else {
+        showResult();
+    }
+}
+
+async function showResult() {
+    document.getElementById('quiz-screen').classList.add('hidden');
+    document.getElementById('result-screen').classList.remove('hidden');
+
+    const response = await fetch('/api/result', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({answers: userAnswers})
+    });
+
+    const result = await response.json();
+    const main = result.main_type;
+
+    document.getElementById('main-mbti').textContent = main.mbti;
+    document.getElementById('main-name').textContent = main.name;
+    document.getElementById('main-percentage').textContent = `Совпадение: ${main.percentage}%`;
+    document.getElementById('main-description').textContent = main.description;
+
+    document.getElementById('professions-list').innerHTML = main.professions.map(p => `<li>• ${p}</li>`).join('');
+    document.getElementById('lifestyle-text').textContent = main.lifestyle;
+    document.getElementById('development-list').innerHTML = main.development.map(d => `<li>→ ${d}</li>`).join('');
+}
+
+function restartTest() {
+    document.getElementById('result-screen').classList.add('hidden');
+    document.getElementById('start-screen').classList.remove('hidden');
+}
+</script>
+</body>
+</html>
